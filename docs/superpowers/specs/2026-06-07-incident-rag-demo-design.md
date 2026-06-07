@@ -23,11 +23,15 @@
 
 | 항목 | 프로덕션 | 데모 |
 |---|---|---|
-| 지식 소스 | Confluence 증분 동기화 | `seed/incidents/*.md` mock 한국어 문서 |
+| 지식 소스 | Confluence 증분 동기화 | `seed/incidents/*.md` mock 한국어 문서 **15종**(도메인 비중복) |
 | 트리거 | Alertmanager webhook | `fixtures/sample-alert.json` + curl |
 | LLM | 사내 승인 경로 | Ollama `gemma4:26b` (원격 Tailscale) |
 | 임베딩 | 사내 로컬 모델 | Ollama `bge-m3` (1024차원, 한국어 다국어) |
 | 출력 | Slack 사내 채널 | Slack Incoming Webhook (기본), env로 telegram/console 교체 |
+
+> **코퍼스 확정(2026-06-08)**: 인시던트 런북 **15종** 생성 완료(`seed/incidents/`). alertname/service/증상 시그니처가 서로 겹치지 않게 도메인 분산(외부의존·DB·메시징·캐시·JVM/메모리·인프라·도메인로직). 문서 구조 = frontmatter(`title/service/alertname/severity/tags/updated_at`) + `증상/영향/원인(가설)/해결 단계/검증/예방`. → 알림 1건당 top-1 문서가 명확히 하나로 잡힘.
+>
+> **PDF 책 코퍼스는 보조용으로 검토했으나 폐기**(추후 필요 시 보조 코퍼스로 추가). 사유: PDF 추출 노이즈, 청킹의 의미 무시, "책은 런북이 아님"(실행 단계 부재), ground-truth 부재로 검증 곤란, 수천 청크 재임베딩 비용.
 
 ## 4. 확정된 스택 (구체 엔드포인트)
 
@@ -155,9 +159,7 @@ incident-rag-demo/
   .env.example
   .gitignore
   db/init.sql
-  seed/incidents/payment-approval-timeout.md
-  seed/incidents/hikaricp-pool-exhaustion.md
-  seed/incidents/kafka-consumer-lag.md
+  seed/incidents/*.md                      # 인시던트 런북 15종 (도메인 비중복) — 생성 완료
   n8n/workflows/indexing.json
   n8n/workflows/query.json
   fixtures/sample-alert.json
