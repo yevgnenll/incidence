@@ -2,7 +2,7 @@
 .env
 
 # runtime output (console/file 폴백)
-out/
+out/*
 !out/.gitkeep
 
 # n8n local
