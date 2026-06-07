@@ -1,0 +1,9 @@
+# secrets
+.env
+
+# runtime output (console/file 폴백)
+out/
+!out/.gitkeep
+
+# n8n local
+.n8n/

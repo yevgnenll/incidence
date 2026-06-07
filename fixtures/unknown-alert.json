@@ -1,0 +1,6 @@
+{
+  "status": "firing",
+  "labels": { "alertname": "RandomUnknownAlert", "service": "mystery-service", "severity": "warning" },
+  "annotations": { "summary": "알 수 없는 이상 신호", "description": "전혀 관련 없는 무작위 신호 xyzzy 발생, 카탈로그에 없는 패턴" },
+  "startsAt": "2026-06-08T10:00:00Z"
+}

@@ -1,0 +1,6 @@
+{
+  "status": "firing",
+  "labels": { "alertname": "PaymentApprovalTimeout", "service": "payment-approval", "severity": "critical" },
+  "annotations": { "summary": "결제 승인 응답 지연", "description": "PG 응답 p99 8s, SocketTimeoutException 다수 발생" },
+  "startsAt": "2026-06-07T10:00:00Z"
+}
