@@ -24,7 +24,7 @@ services:
       - "5678:5678"
     environment:
       - N8N_SECURE_COOKIE=false
-      - N8N_RUNNERS_ENABLED=true
+      - N8N_RUNNERS_ENABLED=false
       - GENERIC_TIMEZONE=Asia/Seoul
       - N8N_RESTRICT_FILE_ACCESS_TO=/data
       - NODE_FUNCTION_ALLOW_BUILTIN=crypto

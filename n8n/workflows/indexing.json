@@ -1,0 +1,102 @@
+[
+  {
+    "id": "indexing01",
+    "name": "indexing",
+    "active": false,
+    "settings": {},
+    "nodes": [
+      {
+        "parameters": {},
+        "id": "aaaa1111-0000-0000-0000-000000000001",
+        "name": "Manual Trigger",
+        "type": "n8n-nodes-base.manualTrigger",
+        "typeVersion": 1,
+        "position": [0, 0]
+      },
+      {
+        "parameters": {
+          "operation": "read",
+          "fileSelector": "/data/seed/incidents/*.md",
+          "options": {}
+        },
+        "id": "aaaa1111-0000-0000-0000-000000000002",
+        "name": "ReadFiles",
+        "type": "n8n-nodes-base.readWriteFile",
+        "typeVersion": 1,
+        "position": [220, 0]
+      },
+      {
+        "parameters": {
+          "operation": "text",
+          "binaryPropertyName": "data",
+          "options": {}
+        },
+        "id": "aaaa1111-0000-0000-0000-000000000003",
+        "name": "ExtractText",
+        "type": "n8n-nodes-base.extractFromFile",
+        "typeVersion": 1,
+        "position": [440, 0]
+      },
+      {
+        "parameters": {
+          "mode": "runOnceForAllItems",
+          "jsCode": "const NL=String.fromCharCode(10);const items=$input.all();const readItems=$('ReadFiles').all();const CHUNK=768,OVERLAP=96,STRIDE=CHUNK-OVERLAP;const out=[];for(let fi=0;fi<items.length;fi++){const raw=items[fi].json.data;let fileName='unknown.md';try{fileName=readItems[fi].binary.data.fileName||fileName;}catch(e){}let body=raw,fmText='';if(raw.slice(0,3)==='---'){const end=raw.indexOf(NL+'---',3);if(end!==-1){fmText=raw.slice(3,end);const after=raw.indexOf(NL,end+1);body=after!==-1?raw.slice(after+1):raw.slice(end+4);}}let title='',service='',alertname='',updated_at='';fmText.split(NL).forEach(line=>{const ci=line.indexOf(':');if(ci>0){const k=line.slice(0,ci).trim();const v=line.slice(ci+1).trim();if(k==='title')title=v;else if(k==='service')service=v;else if(k==='alertname')alertname=v;else if(k==='updated_at')updated_at=v;}});const text=body.trim();const chunks=[];if(text.length<=CHUNK){chunks.push(text);}else{for(let i=0;i<text.length;i+=STRIDE){chunks.push(text.slice(i,i+CHUNK));if(i+CHUNK>=text.length)break;}}chunks.forEach((c,idx)=>out.push({json:{text:c,metadata:{source_path:'seed/incidents/'+fileName,title,service,alertname,updated_at,chunk:idx}}}));}return out;"
+        },
+        "id": "aaaa1111-0000-0000-0000-000000000004",
+        "name": "SplitChunks",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [660, 0]
+      },
+      {
+        "parameters": {
+          "method": "POST",
+          "url": "={{ $env.OLLAMA_BASE_URL }}/api/embeddings",
+          "sendBody": true,
+          "contentType": "json",
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify({ model: $env.EMBED_MODEL, prompt: $json.text }) }}",
+          "options": { "timeout": 60000 }
+        },
+        "id": "aaaa1111-0000-0000-0000-000000000005",
+        "name": "Embed",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [880, 0]
+      },
+      {
+        "parameters": {
+          "mode": "runOnceForEachItem",
+          "jsCode": "const chunk = $('SplitChunks').item.json;\nconst emb = $json.embedding;\nif (!Array.isArray(emb)) { throw new Error('no embedding: ' + JSON.stringify($json).slice(0,200)); }\nconst esc = (s) => String(s).replace(/'/g, \"''\");\nconst vec = '[' + emb.join(',') + ']';\nconst sql = `INSERT INTO doc_chunks (text, metadata, embedding) VALUES ('${esc(chunk.text)}', '${esc(JSON.stringify(chunk.metadata))}'::jsonb, '${vec}'::vector)`;\nreturn { json: { sql } };"
+        },
+        "id": "aaaa1111-0000-0000-0000-000000000006",
+        "name": "BuildSQL",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [1100, 0]
+      },
+      {
+        "parameters": {
+          "operation": "executeQuery",
+          "query": "={{ $json.sql }}"
+        },
+        "id": "aaaa1111-0000-0000-0000-000000000007",
+        "name": "InsertChunk",
+        "type": "n8n-nodes-base.postgres",
+        "typeVersion": 2.5,
+        "position": [1320, 0],
+        "credentials": {
+          "postgres": { "id": "pgIncident01", "name": "incident-pg" }
+        }
+      }
+    ],
+    "connections": {
+      "Manual Trigger": { "main": [[{ "node": "ReadFiles", "type": "main", "index": 0 }]] },
+      "ReadFiles": { "main": [[{ "node": "ExtractText", "type": "main", "index": 0 }]] },
+      "ExtractText": { "main": [[{ "node": "SplitChunks", "type": "main", "index": 0 }]] },
+      "SplitChunks": { "main": [[{ "node": "Embed", "type": "main", "index": 0 }]] },
+      "Embed": { "main": [[{ "node": "BuildSQL", "type": "main", "index": 0 }]] },
+      "BuildSQL": { "main": [[{ "node": "InsertChunk", "type": "main", "index": 0 }]] }
+    }
+  }
+]
